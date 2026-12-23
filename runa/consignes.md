@@ -22,6 +22,7 @@ Pour le mode « pixminimax », une description du sujet accompagne la consigne :
 - Mode : v3. Un essai.
 - Consigne : « thinking: raises one hand to the chin, tilts the head slightly, small slow idle sway, feet stay in place »
 - Défauts : le geste ne revient pas à sa pose de départ, il est joué en aller-retour ; la bouche change un peu d'une image à l'autre.
+- À noter : les yeux sont fermés sur les images 3 à 8 ; cela a été accepté sur planche pour ce geste.
 
 ### construit
 
@@ -51,7 +52,7 @@ Pour le mode « pixminimax », une description du sujet accompagne la consigne :
 
 ## Les accessoires
 
-Dessinés à la main, en cartes de pixels (`accessoires/<nom>.txt`), avec cinq couleurs prises au sprite. `python3 outils/dessiner.py runa/accessoires/*.txt` en tire les PNG.
+Dessinés au pixel, en cartes (`accessoires/<nom>.txt`), avec quatre couleurs prises au sprite. `python3 outils/dessiner.py runa/accessoires/*.txt` en tire les PNG.
 
 - `rune-0` à `rune-2` : une rune en losange vue de face, de trois quarts, de profil. Jouées dans l'ordre 0, 1, 2, 1, elles donnent une rotation.
 - `etincelle-0` à `etincelle-2` : une étincelle petite, moyenne, grande.
@@ -67,7 +68,7 @@ Dessinés à la main, en cartes de pixels (`accessoires/<nom>.txt`), avec cinq c
 ## Constats utiles pour un autre personnage
 
 - Depuis un texte, l'outil ne dessine que des humanoïdes, ou un quadrupède d'après un modèle.
-- À 64 pixels, l'animation garde le personnage : capuche, cornes, bâton et tunique tiennent sur les sept animations générées.
+- À 64 pixels, l'animation garde le personnage : capuche, cornes, bâton et tunique tiennent sur les huit animations générées, celle du modèle « respiration » comprise.
 - Les images générées n'ont pas de pixel à moitié transparent : l'alpha vaut 0 ou 255.
 - Sur les cinq gestes gardés, le personnage occupe, dans le canevas de 88 × 88, les colonnes 14 à 78 et les lignes 12 à 74 : il tient dans un cadre de 80.
-- Un cadre de 96 pixels donne des GIF de 768 pixels qui dépassent 500 000 octets pour trois humeurs sur cinq, avant même les accessoires. La grille qui défile change chaque image en entier, et pèse l'essentiel du fichier.
+- En cadre 96 (GIF de 768 pixels), `pilote` dépasse 500 000 octets (509 596) ; les quatre autres font de 377 à 469 Ko. La grille qui défile change chaque image en entier, et pèse l'essentiel du fichier.

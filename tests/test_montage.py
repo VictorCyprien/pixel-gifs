@@ -6,7 +6,7 @@ from dataclasses import replace
 from pathlib import Path
 
 from pixgif.decor import grille
-from pixgif.images import ecrire_png, pixel, unie
+from pixgif.images import Image, ecrire_png, pixel, unie
 from pixgif.montage import ErreurMontage, composer, ecrire_gif, lire_gif
 from pixgif.reglages import charger
 from tests.aides import ACCESSOIRES, SOURCES, centree, fabriquer, texte_reglages
@@ -97,6 +97,10 @@ class TestGif(unittest.TestCase):
         cls.addClassCleanup(temporaire.cleanup)
         racine = Path(temporaire.name)
         dossier = fabriquer(racine, humeurs=("reflechit",))
+        # Source 0 : moitié gauche transparente, moitié droite à demi opaque.
+        r, v, b, _ = SOURCES[0]
+        ligne = bytes((r, v, b, 0)) * 4 + bytes((r, v, b, 128)) * 4
+        ecrire_png(Image(8, 8, ligne * 8), dossier / "sources" / "animations" / "essai" / "00.png")
         cls.images = composer(dossier, charger(dossier), "reflechit")
         cls.chemin = racine / "un.gif"
         ecrire_gif(cls.images, cls.chemin)
@@ -116,6 +120,14 @@ class TestGif(unittest.TestCase):
     def test_gif_sans_transparence(self):
         for lue in self.lues:
             self.assertEqual(set(lue.rgba[3::4]), {255})
+        # L'image 0 montre la source 0, posée en (44, 44) : ni trou ni liseré.
+        fond = grille(96, 0)
+        lue = self.lues[0]
+        self.assertEqual(pixel(lue, 8 * 44 + 3, 8 * 44 + 3), pixel(fond, 44, 44))
+        melange = tuple(
+            (s * 128 + f * 127 + 127) // 255 for s, f in zip(SOURCES[0][:3], pixel(fond, 51, 44))
+        )
+        self.assertEqual(pixel(lue, 8 * 51 + 3, 8 * 44 + 3), (*melange, 255))
 
     def test_meme_entree_meme_gif(self):
         self.assertEqual(self.lues, self.relues)

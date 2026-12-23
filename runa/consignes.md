@@ -69,5 +69,5 @@ Dessinés à la main, en cartes de pixels (`accessoires/<nom>.txt`), avec cinq c
 - Depuis un texte, l'outil ne dessine que des humanoïdes, ou un quadrupède d'après un modèle.
 - À 64 pixels, l'animation garde le personnage : capuche, cornes, bâton et tunique tiennent sur les sept animations générées.
 - Les images générées n'ont pas de pixel à moitié transparent : l'alpha vaut 0 ou 255.
-- Le personnage occupe, dans le canevas de 88 × 88, les colonnes 12 à 78 et les lignes 12 à 75 : il tient dans un cadre de 80.
+- Sur les cinq gestes gardés, le personnage occupe, dans le canevas de 88 × 88, les colonnes 14 à 78 et les lignes 12 à 74 : il tient dans un cadre de 80.
 - Un cadre de 96 pixels donne des GIF de 768 pixels qui dépassent 500 000 octets pour trois humeurs sur cinq, avant même les accessoires. La grille qui défile change chaque image en entier, et pèse l'essentiel du fichier.

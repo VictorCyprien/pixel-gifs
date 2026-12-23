@@ -1,0 +1,16 @@
+. = transparent
+c = #F7EED3
+n = #0F0A21
+o = #F79932
+
+.....n...
+....non..
+...noon..
+..nocon..
+.nocccon.
+nocncncon
+nocccccon
+nocccccon
+.nocccon.
+..nooon..
+...nnn...

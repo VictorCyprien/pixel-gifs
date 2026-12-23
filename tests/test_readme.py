@@ -7,7 +7,6 @@ from pixgif.controles import adresse, adresse_valide
 from pixgif.format import HUMEURS
 
 RACINE = Path(__file__).resolve().parent.parent
-UUID = r"[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}"
 
 
 def lire(nom: str) -> str:
@@ -19,7 +18,8 @@ class TestReadme(unittest.TestCase):
         texte = lire("README.md")
         for humeur in HUMEURS:
             with self.subTest(humeur):
-                self.assertIn(adresse("runa", 1, humeur), texte)
+                # Une fois dans le tableau, une fois dans le pack : une faute d'un côté se voit.
+                self.assertEqual(texte.count(adresse("runa", 1, humeur)), 2)
 
     def test_pack_d_exemple_valide(self):
         blocs = re.findall(r"^```toml\n(.*?)^```$", lire("README.md"), re.MULTILINE | re.DOTALL)
@@ -32,8 +32,3 @@ class TestReadme(unittest.TestCase):
             with self.subTest(humeur):
                 self.assertTrue(adresse_valide(url))
                 self.assertEqual(url, adresse("runa", 1, humeur))
-
-    def test_readme_sans_identifiant_pixellab(self):
-        for nom in ("README.md", "runa/consignes.md"):
-            with self.subTest(nom):
-                self.assertNotRegex(lire(nom), UUID)

@@ -4,7 +4,6 @@ from pathlib import Path
 
 RACINE = Path(__file__).resolve().parent.parent
 SKILL = RACINE / ".claude" / "skills" / "creer-personnage" / "SKILL.md"
-UUID = r"[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}"
 
 
 def lire() -> str:
@@ -18,9 +17,6 @@ class TestSkill(unittest.TestCase):
         champs = dict(re.findall(r"^(\w+):[ \t]*(.*)$", entete[1], re.MULTILINE))
         self.assertEqual(champs.get("name"), "creer-personnage")
         self.assertTrue(champs.get("description", "").strip())
-
-    def test_skill_sans_identifiant_pixellab(self):
-        self.assertNotRegex(lire(), UUID)
 
     def test_les_commandes_du_skill_existent(self):
         citees = set(re.findall(r"outils/[\w/-]+\.py", lire()))

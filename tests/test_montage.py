@@ -1,11 +1,17 @@
+import contextlib
+import io
 import subprocess
 import sys
 import tempfile
 import unittest
 from dataclasses import replace
 from pathlib import Path
+from unittest import mock
 
+import monter as commande
+from pixgif.controles import mesurer
 from pixgif.decor import grille
+from pixgif.format import HUMEURS
 from pixgif.images import Image, ecrire_png, pixel, unie
 from pixgif.montage import ErreurMontage, composer, ecrire_gif, lire_gif
 from pixgif.reglages import charger
@@ -135,6 +141,23 @@ class TestGif(unittest.TestCase):
     def test_boucle_infinie(self):
         self.assertIn(b"NETSCAPE2.0\x03\x01\x00\x00\x00", self.chemin.read_bytes())
 
+    def test_lire_gif_garde_chaque_image_malgre_des_delais_inegaux(self):
+        octets = bytearray(self.chemin.read_bytes())
+        debut, anciens = 0, 0
+        for _ in range(3):
+            # Extension de contrôle graphique : le délai suit l'octet des drapeaux.
+            debut = octets.index(b"\x21\xf9\x04", debut) + 4
+            anciens += int.from_bytes(octets[debut : debut + 2], "little")
+            octets[debut : debut + 2] = (50).to_bytes(2, "little")
+        inegal = self.chemin.with_name("inegal.gif")
+        inegal.write_bytes(octets)
+
+        lues = lire_gif(inegal)
+        self.assertEqual(len(lues), 16)
+        # assertTrue : le diff de 16 images de 2 Mo ne finirait pas.
+        self.assertTrue(lues == self.lues, "images changées")
+        self.assertEqual(mesurer(inegal).duree_cs, mesurer(self.chemin).duree_cs - anciens + 150)
+
 
 class TestMonter(Personnage):
     def refuse(self, *arguments) -> str:
@@ -168,10 +191,24 @@ class TestMonter(Personnage):
         self.source(0).write_bytes(entete + b"abime")
         self.assertIn("Decoding error", self.refuse(self.d))
 
+    def test_ffmpeg_trop_long_sans_trace(self):
+        delai = subprocess.TimeoutExpired(["ffmpeg", "-v", "error"], 60)
+        erreurs = io.StringIO()
+        with (
+            mock.patch.object(commande, "composer", side_effect=delai),
+            mock.patch.object(sys, "argv", ["monter.py", str(self.d)]),
+            contextlib.redirect_stderr(erreurs),
+        ):
+            self.assertEqual(commande.principal(), 1)
+        self.assertEqual(erreurs.getvalue(), "ffmpeg : délai de 60 s dépassé\n")
+
     def test_toutes_les_humeurs_definies_dans_le_dossier_du_personnage(self):
+        (self.d / "reglages.toml").write_text(texte_reglages(), encoding="utf-8")
         r = monter(self.d)
-        self.assertEqual((r.returncode, r.stderr), (0, ""))
-        self.assertEqual(sorted(p.name for p in self.d.glob("*.gif")), ["dort.gif", "reflechit.gif"])
+        self.assertEqual((r.returncode, r.stdout, r.stderr), (0, "5 GIF conformes\n", ""))
+        self.assertEqual(
+            sorted(p.name for p in self.d.glob("*.gif")), sorted(f"{h}.gif" for h in HUMEURS)
+        )
 
     def test_humeur_cadre_et_sortie_choisis(self):
         sortie = self.racine / "ailleurs" / "gifs"

@@ -1,11 +1,13 @@
-"""Monte les GIF d'un personnage à partir de ses sources et de ses réglages."""
+"""Monte les GIF d'un personnage à partir de ses sources et de ses réglages, puis les contrôle."""
 
 import argparse
 import subprocess
 import sys
+from dataclasses import replace
 from pathlib import Path
 
-from pixgif.format import CADRES
+from pixgif.controles import controler
+from pixgif.format import CADRES, HUMEURS
 from pixgif.montage import composer, ecrire_gif
 from pixgif.reglages import charger
 
@@ -29,13 +31,25 @@ def principal() -> int:
         sortie.mkdir(parents=True, exist_ok=True)
         for humeur, images in montages.items():
             ecrire_gif(images, sortie / f"{humeur}.gif")
+        # Un personnage complet a cinq GIF ; un montage partiel ne répond que des siens.
+        humeurs = tuple(montages) if arguments.sortie or arguments.humeur else HUMEURS
+        attendus = replace(reglages, cadre=arguments.cadre or reglages.cadre)
+        ecarts = controler(arguments.personnage, attendus, humeurs, sortie)
     except subprocess.CalledProcessError as erreur:
         print(erreur.stderr.decode(errors="replace").strip(), file=sys.stderr)
+        return 1
+    except subprocess.TimeoutExpired as erreur:
+        print(f"{erreur.cmd[0]} : délai de {erreur.timeout:g} s dépassé", file=sys.stderr)
         return 1
     # ValueError : ErreurReglages, ErreurMontage, TOML mal écrit ; OSError : fichier illisible.
     except (ValueError, OSError) as erreur:
         print(erreur, file=sys.stderr)
         return 1
+    for ecart in ecarts:
+        print(ecart, file=sys.stderr)
+    if ecarts:
+        return 1
+    print(f"{len(humeurs)} GIF conformes")
     return 0
 
 

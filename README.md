@@ -50,7 +50,7 @@ Les trois outils :
 
 - `python3 outils/monter.py runa` monte et contrôle les GIF d'après `runa/reglages.toml`.
 - `python3 outils/dessiner.py runa/accessoires/*.txt` tire les PNG des accessoires de leurs cartes de pixels.
-- `python3 outils/planche.py finale runa` écrit sous `planches/` une page qui montre les GIF en plusieurs tailles (`sprites` et `animations` à la place de `finale` pour les étapes précédentes).
+- `python3 outils/planche.py finale runa` écrit sous `planches/` une page qui montre les GIF en plusieurs tailles (`python3 outils/planche.py animations runa` pour les animations brutes, `python3 outils/planche.py sprites runa/sources/sprite.png` pour des sprites candidats, un ou plusieurs PNG).
 
 Pour refaire Runa ou créer un autre personnage, [`runa/consignes.md`](runa/consignes.md) garde les consignes qui ont marché et les essais ratés.
 

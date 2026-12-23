@@ -10,7 +10,7 @@ from unittest import mock
 
 import monter as commande
 from pixgif.controles import mesurer
-from pixgif.decor import grille
+from pixgif.decor import CLAIR, SOMBRE, grille
 from pixgif.format import HUMEURS
 from pixgif.images import Image, ecrire_png, pixel, unie
 from pixgif.montage import ErreurMontage, composer, ecrire_gif, lire_gif
@@ -48,7 +48,9 @@ class TestComposition(Personnage):
         images = composer(self.d, self.r, "reflechit")
         self.assertEqual(len(images), 16)
         self.assertEqual((images[0].largeur, images[0].hauteur), (96, 96))
-        self.assertEqual(pixel(images[5], 20, 30), pixel(grille(96, 5), 20, 30))
+        # À l'image 5 : un trait clair en x = 5, un trait sombre en x = 8 - 5.
+        self.assertEqual(pixel(images[5], 5, 30), CLAIR)
+        self.assertEqual(pixel(images[5], 3, 30), SOMBRE)
 
     def test_l_ordre_choisit_l_image_source(self):
         ordre = (3, 2, 1, 0) * 4
@@ -129,7 +131,8 @@ class TestGif(unittest.TestCase):
         # L'image 0 montre la source 0, posée en (44, 44) : ni trou ni liseré.
         fond = grille(96, 0)
         lue = self.lues[0]
-        self.assertEqual(pixel(lue, 8 * 44 + 3, 8 * 44 + 3), pixel(fond, 44, 44))
+        # Le point transparent (44, 48) est sur un trait clair de la grille.
+        self.assertEqual(pixel(lue, 8 * 44 + 3, 8 * 48 + 3), CLAIR)
         melange = tuple(
             (s * 128 + f * 127 + 127) // 255 for s, f in zip(SOURCES[0][:3], pixel(fond, 51, 44))
         )
@@ -140,6 +143,54 @@ class TestGif(unittest.TestCase):
 
     def test_boucle_infinie(self):
         self.assertIn(b"NETSCAPE2.0\x03\x01\x00\x00\x00", self.chemin.read_bytes())
+
+    def test_un_lien_en_destination_est_remplace_sans_toucher_sa_cible(self):
+        with tempfile.TemporaryDirectory() as dehors:
+            cible = Path(dehors) / "cible.txt"
+            cible.write_bytes(b"intacte")
+            lien = self.chemin.with_name("lien.gif")
+            lien.symlink_to(cible)
+            ecrire_gif(self.images, lien)
+            self.assertEqual(cible.read_bytes(), b"intacte")
+            self.assertFalse(lien.is_symlink())
+            self.assertTrue(lien.read_bytes().startswith(b"GIF89a"))
+
+    def test_echec_d_ecriture_garde_l_ancien_gif(self):
+        def panne(commande, **options):
+            Path(commande[-1].removeprefix("file:")).write_bytes(b"tronque")
+            raise subprocess.CalledProcessError(1, commande, stderr=b"panne")
+
+        with tempfile.TemporaryDirectory() as dossier:
+            ancien = Path(dossier) / "ancien.gif"
+            ancien.write_bytes(b"ancien")
+            with (
+                mock.patch.object(subprocess, "run", panne),
+                self.assertRaises(subprocess.CalledProcessError),
+            ):
+                ecrire_gif(self.images, ancien)
+            self.assertEqual(ancien.read_bytes(), b"ancien")
+            self.assertEqual(list(Path(dossier).iterdir()), [ancien])
+
+    def test_lire_gif_refuse_une_taille_hors_bornes_avant_ffmpeg(self):
+        chemin = self.chemin.with_name("demesure.gif")
+        for largeur, hauteur in ((0, 8), (8, 0), (1025, 8), (8, 1025)):
+            with self.subTest((largeur, hauteur)):
+                chemin.write_bytes(
+                    b"GIF89a" + largeur.to_bytes(2, "little") + hauteur.to_bytes(2, "little")
+                )
+                with mock.patch.object(subprocess, "run") as ffmpeg:
+                    with self.assertRaisesRegex(ValueError, "^taille refusée .*demesure.gif$"):
+                        lire_gif(chemin)
+                ffmpeg.assert_not_called()
+
+    def test_lire_gif_borne_le_nombre_d_images(self):
+        # 70 images d'un pixel : en-tête, palette de deux couleurs, puis les blocs répétés.
+        entete = b"GIF89a\x01\x00\x01\x00\x80\x00\x00" + b"\x00\x00\x00\xff\xff\xff"
+        image = (b"\x21\xf9\x04\x00\x0c\x00\x00\x00" + b"\x2c\x00\x00\x00\x00\x01\x00\x01\x00\x00"
+                 + b"\x02\x02\x44\x01\x00")
+        chemin = self.chemin.with_name("long.gif")
+        chemin.write_bytes(entete + image * 70 + b";")
+        self.assertEqual(len(lire_gif(chemin)), 64)
 
     def test_lire_gif_garde_chaque_image_malgre_des_delais_inegaux(self):
         octets = bytearray(self.chemin.read_bytes())
@@ -184,7 +235,13 @@ class TestMonter(Personnage):
     def test_fichier_de_reglages_illisible_ou_absent(self):
         (self.d / "reglages.toml").write_text("version =", encoding="utf-8")
         self.assertIn("at end of document", self.refuse(self.d))
-        self.assertIn("reglages.toml", self.refuse(self.racine / "personne"))
+        vide = self.racine / "vide"
+        vide.mkdir()
+        self.assertIn("reglages.toml", self.refuse(vide))
+
+    def test_dossier_de_personnage_absent(self):
+        absent = self.racine / "personne"
+        self.assertEqual(self.refuse(absent), f"dossier de personnage introuvable : {absent}\n")
 
     def test_echec_de_ffmpeg_montre_son_message(self):
         entete = self.source(0).read_bytes()[:24]

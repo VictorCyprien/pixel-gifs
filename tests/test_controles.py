@@ -106,6 +106,20 @@ class TestMesure(unittest.TestCase):
             controler(self.dossier, self.reglages, sortie=sortie), ["pilote.gif absent"]
         )
 
+    def test_humeur_retiree_des_reglages_malgre_son_vieux_gif(self):
+        sortie = self.quatre_gif("vieux")
+        shutil.copy(self.gif, sortie / "pilote.gif")
+        humeurs = {h: v for h, v in self.reglages.humeurs.items() if h != "pilote"}
+        sans = replace(self.reglages, humeurs=humeurs)
+        for present in (True, False):
+            with self.subTest(present=present):
+                if not present:
+                    (sortie / "pilote.gif").unlink()
+                self.assertEqual(
+                    controler(self.dossier, sans, sortie=sortie),
+                    ["pilote : absente des réglages"],
+                )
+
     def test_controler_signale_une_adresse_invalide(self):
         sortie = self.quatre_gif("nom-hors-regle")
         for nom in ("Essai", "a" * 200):
@@ -153,7 +167,16 @@ class TestMonterControle(unittest.TestCase):
 
     def test_monter_sort_en_1_sur_un_ecart(self):
         r = monter(fabriquer(self.racine, humeurs=QUATRE))
-        self.assertEqual((r.returncode, r.stdout, r.stderr), (1, "", "pilote.gif absent\n"))
+        self.assertEqual(
+            (r.returncode, r.stdout, r.stderr), (1, "", "pilote : absente des réglages\n")
+        )
+
+    def test_montage_complet_refuse_une_table_d_humeurs_vide(self):
+        d = fabriquer(self.racine, humeurs=())
+        (d / "reglages.toml").write_text("version = 1\ncadre = 96\n[humeurs]\n", encoding="utf-8")
+        r = monter(d)
+        attendu = "".join(f"{h} : absente des réglages\n" for h in HUMEURS)
+        self.assertEqual((r.returncode, r.stdout, r.stderr), (1, "", attendu))
 
     def test_monter_annonce_les_gif_conformes(self):
         d = fabriquer(self.racine, humeurs=("reflechit", "dort"))

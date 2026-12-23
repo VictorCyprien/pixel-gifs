@@ -4,6 +4,8 @@ import subprocess
 from dataclasses import dataclass
 from pathlib import Path
 
+from pixgif.format import COTE_MAX
+
 DELAI = 60  # secondes, pour chaque appel à ffmpeg
 
 
@@ -23,6 +25,14 @@ def pixel(image: Image, x: int, y: int) -> tuple[int, int, int, int]:
     return tuple(image.rgba[debut : debut + 4])
 
 
+def verifier_taille(largeur: int, hauteur: int, chemin: Path) -> None:
+    """Refuse, avant tout décodage, la taille annoncée par l'en-tête."""
+    if not (0 < largeur <= COTE_MAX and 0 < hauteur <= COTE_MAX):
+        raise ValueError(
+            f"taille refusée ({largeur} × {hauteur}, côtés de 1 à {COTE_MAX}) : {chemin}"
+        )
+
+
 def lire_png(chemin: Path) -> Image:
     # La taille vient de l'en-tête IHDR ; un fichier absent lève ici, avant ffmpeg.
     with open(chemin, "rb") as fichier:
@@ -31,6 +41,7 @@ def lire_png(chemin: Path) -> Image:
         raise ValueError(f"pas un PNG : {chemin}")
     largeur = int.from_bytes(entete[16:20])
     hauteur = int.from_bytes(entete[20:24])
+    verifier_taille(largeur, hauteur, chemin)
     rgba = subprocess.run(
         ["ffmpeg", "-nostdin", "-v", "error", "-f", "png_pipe", "-i", f"file:{chemin}",
          "-frames:v", "1", "-f", "rawvideo", "-pix_fmt", "rgba", "-"],

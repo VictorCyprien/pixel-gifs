@@ -20,6 +20,9 @@ def principal() -> int:
     analyseur.add_argument("--sortie", type=Path, help="dossier des GIF (défaut : le personnage)")
     arguments = analyseur.parse_args()
     sortie = arguments.sortie or arguments.personnage
+    if not arguments.personnage.is_dir():
+        print(f"dossier de personnage introuvable : {arguments.personnage}", file=sys.stderr)
+        return 1
 
     try:
         reglages = charger(arguments.personnage)

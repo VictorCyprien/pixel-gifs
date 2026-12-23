@@ -1,12 +1,14 @@
 """Composition des 16 images d'une humeur, écriture et relecture du GIF."""
 
+import os
 import subprocess
+import tempfile
 from functools import cache
 from pathlib import Path
 
 from pixgif.decor import grille
-from pixgif.format import CADENCE, COULEURS_MAX, ECHELLE
-from pixgif.images import DELAI, Image, lire_png, opaque_hors, poser
+from pixgif.format import CADENCE, COULEURS_MAX, ECHELLE, LECTURE_IMAGES_MAX
+from pixgif.images import DELAI, Image, lire_png, opaque_hors, poser, verifier_taille
 from pixgif.reglages import Reglages, chemin_accessoire, chemin_source
 
 
@@ -54,15 +56,20 @@ def ecrire_gif(images: list[Image], chemin: Path) -> None:
         f"[a]palettegen=max_colors={COULEURS_MAX}:stats_mode=full:reserve_transparent=0[p];"
         "[b][p]paletteuse=dither=none"
     )
-    subprocess.run(
-        ["ffmpeg", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgba",
-         "-s", f"{images[0].largeur}x{images[0].hauteur}", "-r", str(CADENCE), "-i", "-",
-         "-vf", filtre, "-loop", "0", "-f", "gif", f"file:{chemin}"],
-        input=b"".join(image.rgba for image in images),
-        check=True,
-        capture_output=True,
-        timeout=DELAI,
-    )
+    # ffmpeg écrit à côté, puis le GIF prend la place de la destination : un lien est remplacé
+    # sans être suivi, et un échec laisse l'ancien fichier.
+    with tempfile.TemporaryDirectory(prefix=".ecriture-", dir=chemin.parent) as tampon:
+        pret = Path(tampon) / "pret.gif"
+        subprocess.run(
+            ["ffmpeg", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgba",
+             "-s", f"{images[0].largeur}x{images[0].hauteur}", "-r", str(CADENCE), "-i", "-",
+             "-vf", filtre, "-loop", "0", "-f", "gif", f"file:{pret}"],
+            input=b"".join(image.rgba for image in images),
+            check=True,
+            capture_output=True,
+            timeout=DELAI,
+        )
+        os.replace(pret, chemin)
 
 
 def lire_gif(chemin: Path) -> list[Image]:
@@ -74,9 +81,11 @@ def lire_gif(chemin: Path) -> list[Image]:
         raise ValueError(f"pas un GIF : {chemin}")
     largeur = int.from_bytes(entete[6:8], "little")
     hauteur = int.from_bytes(entete[8:10], "little")
+    verifier_taille(largeur, hauteur, chemin)
     rgba = subprocess.run(
         ["ffmpeg", "-nostdin", "-v", "error", "-f", "gif", "-i", f"file:{chemin}",
-         "-fps_mode", "passthrough", "-f", "rawvideo", "-pix_fmt", "rgba", "-"],
+         "-fps_mode", "passthrough", "-frames:v", str(LECTURE_IMAGES_MAX),
+         "-f", "rawvideo", "-pix_fmt", "rgba", "-"],
         check=True,
         capture_output=True,
         timeout=DELAI,

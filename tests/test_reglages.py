@@ -37,6 +37,27 @@ class TestReglages(unittest.TestCase):
             self.charger_texte(sans).humeurs["dort"], Humeur("essai", (0, 1, 2, 3) * 4, (-4, -4), ())
         )
 
+    def test_noms_de_fichier_hors_du_dossier_refuses(self):
+        # Les fichiers visés existent : seul le nom doit les faire refuser.
+        png = (self.dossier / "accessoires" / "a-0.png").read_bytes()
+        (self.dossier / "x.png").write_bytes(png)
+        voisin = self.dossier / "sources" / "x"
+        voisin.mkdir(exist_ok=True)
+        for n in range(4):
+            (voisin / f"{n:02d}.png").write_bytes(png)
+        valide = texte_reglages(("reflechit",))
+        cas = (
+            ('animation = "essai"', 'animation = "../x"', "animation"),
+            ('animation = "essai"', f'animation = "{voisin}"', "animation"),
+            ('"a-1"', '"../x"', "images"),
+            ('"a-1"', f'"{self.dossier / "x"}"', "images"),
+        )
+        for avant, apres, cle in cas:
+            with self.subTest(apres):
+                with self.assertRaises(ErreurReglages) as contexte:
+                    self.charger_texte(valide.replace(avant, apres))
+                self.assertEqual(str(contexte.exception), f"reflechit : {cle} absent ou invalide")
+
     def test_reglages_refuses(self):
         valide = texte_reglages(("reflechit",))
         cas = [

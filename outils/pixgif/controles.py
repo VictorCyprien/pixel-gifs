@@ -131,6 +131,10 @@ def controler(
     personnage = dossier.resolve().name
     trouves = []
     for humeur in humeurs:
+        # Sans ses réglages, un GIF en place n'a pas été remonté : il ne compte pas.
+        if humeur not in reglages.humeurs:
+            trouves.append(f"{humeur} : absente des réglages")
+            continue
         chemin = (sortie or dossier) / f"{humeur}.gif"
         if not chemin.is_file():
             trouves.append(f"{humeur}.gif absent")

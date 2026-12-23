@@ -1,5 +1,6 @@
 """Lecture et contrôle du fichier de réglages d'un personnage."""
 
+import re
 import tomllib
 from dataclasses import dataclass
 from pathlib import Path
@@ -51,8 +52,9 @@ def _couple(valeur) -> bool:
     return isinstance(valeur, list) and len(valeur) == 2 and all(map(_entier, valeur))
 
 
-def _texte(valeur) -> bool:
-    return isinstance(valeur, str) and valeur != ""
+# Un nom de fichier ou de dossier des réglages : ni point ni barre, pour ne pas sortir du personnage.
+def _nom(valeur) -> bool:
+    return isinstance(valeur, str) and re.fullmatch(r"[a-z0-9-]+", valeur) is not None
 
 
 def _cles_connues(table: dict, *connues: str) -> None:
@@ -65,7 +67,7 @@ def _accessoire(dossier: Path, humeur: str, table: dict) -> Accessoire:
     _cles_connues(table, "images", "tenue", "positions", "devant")
 
     images = table.get("images")
-    if not (isinstance(images, list) and images and all(map(_texte, images))):
+    if not (isinstance(images, list) and images and all(map(_nom, images))):
         raise ErreurReglages(f"{humeur} : images absent ou invalide")
     for nom in images:
         if not chemin_accessoire(dossier, nom).is_file():
@@ -99,7 +101,7 @@ def _humeur(dossier: Path, humeur: str, table: dict) -> Humeur:
     _cles_connues(table, "animation", "ordre", "sprite", "accessoires")
 
     animation = table.get("animation")
-    if not _texte(animation):
+    if not _nom(animation):
         raise ErreurReglages(f"{humeur} : animation absent ou invalide")
 
     ordre = table.get("ordre")

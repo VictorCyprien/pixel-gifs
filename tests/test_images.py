@@ -1,6 +1,8 @@
+import subprocess
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 from pixgif.images import Image, ecrire_png, lire_png, opaque_hors, pixel, poser, unie
 
@@ -24,6 +26,28 @@ class TestImages(unittest.TestCase):
         image = Image(3, 2, bytes(range(10, 250, 10)))
         with tempfile.TemporaryDirectory() as dossier:
             chemin = Path(dossier) / "image.png"
+            ecrire_png(image, chemin)
+            self.assertEqual(lire_png(chemin), image)
+
+    def test_lire_png_refuse_une_taille_hors_bornes_avant_ffmpeg(self):
+        with tempfile.TemporaryDirectory() as dossier:
+            chemin = Path(dossier) / "demesure.png"
+            for largeur, hauteur in ((0, 8), (8, 0), (1025, 8), (8, 1025)):
+                with self.subTest((largeur, hauteur)):
+                    # La signature et le début de IHDR suffisent : la taille y est.
+                    chemin.write_bytes(
+                        b"\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR"
+                        + largeur.to_bytes(4) + hauteur.to_bytes(4)
+                    )
+                    with mock.patch.object(subprocess, "run") as ffmpeg:
+                        with self.assertRaisesRegex(ValueError, "^taille refusée .*demesure.png$"):
+                            lire_png(chemin)
+                    ffmpeg.assert_not_called()
+
+    def test_lire_png_accepte_un_cote_de_1024(self):
+        with tempfile.TemporaryDirectory() as dossier:
+            chemin = Path(dossier) / "large.png"
+            image = unie(1024, 1, (1, 2, 3, 255))
             ecrire_png(image, chemin)
             self.assertEqual(lire_png(chemin), image)
 

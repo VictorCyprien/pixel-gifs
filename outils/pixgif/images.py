@@ -34,10 +34,11 @@ def verifier_taille(largeur: int, hauteur: int, chemin: Path) -> None:
 
 
 def lire_png(chemin: Path) -> Image:
-    # La taille vient de l'en-tête IHDR ; un fichier absent lève ici, avant ffmpeg.
+    # La taille vient d'IHDR, exigé en premier bloc : c'est celle que ffmpeg lira.
+    # Un fichier absent lève ici, avant ffmpeg.
     with open(chemin, "rb") as fichier:
         entete = fichier.read(24)
-    if len(entete) < 24 or not entete.startswith(b"\x89PNG\r\n\x1a\n"):
+    if len(entete) < 24 or not entete.startswith(b"\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR"):
         raise ValueError(f"pas un PNG : {chemin}")
     largeur = int.from_bytes(entete[16:20])
     hauteur = int.from_bytes(entete[20:24])
@@ -49,6 +50,8 @@ def lire_png(chemin: Path) -> Image:
         capture_output=True,
         timeout=DELAI,
     ).stdout
+    if len(rgba) != largeur * hauteur * 4:
+        raise ValueError(f"image illisible en entier : {chemin}")
     return Image(largeur, hauteur, rgba)
 
 

@@ -183,6 +183,26 @@ class TestGif(unittest.TestCase):
                         lire_gif(chemin)
                 ffmpeg.assert_not_called()
 
+    def test_lire_gif_refuse_une_signature_fausse(self):
+        chemin = self.chemin.with_name("faux.gif")
+        chemin.write_bytes(b"GIF90a" + (8).to_bytes(2, "little") * 2)
+        with mock.patch.object(subprocess, "run") as ffmpeg:
+            with self.assertRaisesRegex(ValueError, "^pas un GIF : .*faux.gif$"):
+                lire_gif(chemin)
+        ffmpeg.assert_not_called()
+
+    def test_lire_gif_refuse_un_decodage_d_une_autre_taille(self):
+        chemin = self.chemin.with_name("menteur.gif")
+        chemin.write_bytes(b"GIF89a" + (2).to_bytes(2, "little") * 2)
+        for octets in (15, 17):
+            with self.subTest(octets):
+                rendu = subprocess.CompletedProcess([], 0, stdout=bytes(octets))
+                with mock.patch.object(subprocess, "run", return_value=rendu):
+                    with self.assertRaisesRegex(
+                        ValueError, "^image illisible en entier : .*menteur.gif$"
+                    ):
+                        lire_gif(chemin)
+
     def test_lire_gif_borne_le_nombre_d_images(self):
         # 70 images d'un pixel : en-tête, palette de deux couleurs, puis les blocs répétés.
         entete = b"GIF89a\x01\x00\x01\x00\x80\x00\x00" + b"\x00\x00\x00\xff\xff\xff"

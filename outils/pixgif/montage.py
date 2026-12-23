@@ -91,4 +91,6 @@ def lire_gif(chemin: Path) -> list[Image]:
         timeout=DELAI,
     ).stdout
     taille = largeur * hauteur * 4
+    if len(rgba) % taille:
+        raise ValueError(f"image illisible en entier : {chemin}")
     return [Image(largeur, hauteur, rgba[i : i + taille]) for i in range(0, len(rgba), taille)]

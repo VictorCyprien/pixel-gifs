@@ -44,6 +44,35 @@ class TestImages(unittest.TestCase):
                             lire_png(chemin)
                     ffmpeg.assert_not_called()
 
+    def test_lire_png_exige_ihdr_en_premier_bloc(self):
+        # Les octets 16 à 24 annoncent 8 × 8, mais ce ne sont pas ceux d'un IHDR bien formé.
+        with tempfile.TemporaryDirectory() as dossier:
+            chemin = Path(dossier) / "deguise.png"
+            for bloc in (b"\x00\x00\x00\rtEXt", b"\x00\x00\x00\x08IHDR"):
+                with self.subTest(bloc):
+                    chemin.write_bytes(
+                        b"\x89PNG\r\n\x1a\n" + bloc + (8).to_bytes(4) + (8).to_bytes(4)
+                    )
+                    with mock.patch.object(subprocess, "run") as ffmpeg:
+                        with self.assertRaisesRegex(ValueError, "^pas un PNG : .*deguise.png$"):
+                            lire_png(chemin)
+                    ffmpeg.assert_not_called()
+
+    def test_lire_png_refuse_un_decodage_d_une_autre_taille(self):
+        with tempfile.TemporaryDirectory() as dossier:
+            chemin = Path(dossier) / "menteur.png"
+            chemin.write_bytes(
+                b"\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR" + (2).to_bytes(4) + (2).to_bytes(4)
+            )
+            for octets in (0, 15, 17, 64):
+                with self.subTest(octets):
+                    rendu = subprocess.CompletedProcess([], 0, stdout=bytes(octets))
+                    with mock.patch.object(subprocess, "run", return_value=rendu):
+                        with self.assertRaisesRegex(
+                            ValueError, "^image illisible en entier : .*menteur.png$"
+                        ):
+                            lire_png(chemin)
+
     def test_lire_png_accepte_un_cote_de_1024(self):
         with tempfile.TemporaryDirectory() as dossier:
             chemin = Path(dossier) / "large.png"

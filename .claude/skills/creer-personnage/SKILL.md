@@ -49,11 +49,11 @@ Pour retoucher, modifier d'abord `reglages.toml` ou les cartes (étapes 3 à 5 d
 4. `git status --short <personnage>` : rien = GIF identiques à ceux du commit, à l'octet près. C'est fini, sans commit. Hors d'un dépôt git, dire que la comparaison n'a pas pu se faire.
 5. Des GIF ont changé (voulu ou non, le dire) : suivre « Valider et commiter ».
 
-`conformes` ne juge que le format (côté, 16 images, durée, boucle, couleurs, poids, adresse), pas le dessin.
+`conformes` ne juge que le format (côté, 16 images, durée, boucle, couleurs, poids, adresse), pas le dessin. Les valeurs exigées : `README.md`, rubrique « Refaire les GIF », paragraphe « Format d'un GIF ».
 
 ## Créer (situation a)
 
-`<personnage>` : minuscules, chiffres et tirets seulement (`[a-z0-9-]+`), sinon « adresse invalide ». Humeurs : `reflechit`, `construit`, `pilote`, `attend`, `dort`.
+`<personnage>` : minuscules, chiffres et tirets seulement (`[a-z0-9-]+`), sinon « adresse invalide ». Humeurs : `reflechit`, `construit`, `pilote`, `attend`, `dort`. Avant d'écrire les consignes des gestes, lire ce que chacune représente : tableau des humeurs de `README.md`, rubrique « Runa ».
 
 Les options des outils PixelLab peuvent changer : `search_help` (gratuit) donne la référence à jour. `wait_for_jobs` attend la fin des générations ; `get_character` donne ensuite l'adresse d'une archive ZIP (`<état>/rotations/<direction>.png`, `<état>/animations/<nom>/<direction>/frame_000.png` et suivantes ; la face est `south`).
 

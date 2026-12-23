@@ -30,3 +30,10 @@ class TestSkill(unittest.TestCase):
         self.assertLessEqual(
             {"outils/monter.py", "outils/dessiner.py", "outils/planche.py"}, citees
         )
+
+    def test_skill_renvoie_au_readme_pour_le_format_et_les_humeurs(self):
+        sections = re.split(r"^##+ ", lire(), flags=re.MULTILINE)
+        for repere in ("Humeurs :", "`conformes` ne juge"):
+            with self.subTest(repere):
+                [section] = [s for s in sections if repere in s]
+                self.assertIn("README.md", section)

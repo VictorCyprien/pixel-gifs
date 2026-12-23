@@ -35,7 +35,7 @@ Pour le mode « pixminimax », une description du sujet accompagne la consigne :
 - Mode : pixminimax, retenu au deuxième essai.
 - Consigne : « commanding like a conductor: holds the staff raised high, the other arm stretched out forward pointing, small confident sway, starts and ends in the same pose, feet stay in place »
 - Premier essai, mode v3, même consigne : les yeux se ferment en riant. Écarté sur planche.
-- Défauts : le bâton reste bas malgré « raised high » ; le geste ne revient pas à sa pose. Le montage tient le bras tendu (images 2 à 8).
+- Défauts : le bâton reste bas malgré « raised high » ; le geste ne revient pas à sa pose. Le montage tient le bras tendu : aller-retour sur les images 2 à 6, chacune tenue deux images de sortie.
 
 ### attend
 
@@ -70,5 +70,6 @@ Dessinés au pixel, en cartes (`accessoires/<nom>.txt`), avec quatre couleurs pr
 - Depuis un texte, l'outil ne dessine que des humanoïdes, ou un quadrupède d'après un modèle.
 - À 64 pixels, l'animation garde le personnage : capuche, cornes, bâton et tunique tiennent sur les huit animations générées, celle du modèle « respiration » comprise.
 - Les images générées n'ont pas de pixel à moitié transparent : l'alpha vaut 0 ou 255.
-- Sur les cinq gestes gardés, le personnage occupe, dans le canevas de 88 × 88, les colonnes 14 à 78 et les lignes 12 à 74 : il tient dans un cadre de 80.
-- En cadre 96 (GIF de 768 pixels), `pilote` dépasse 500 000 octets (509 596) ; les quatre autres font de 377 à 469 Ko. La grille qui défile change chaque image en entier, et pèse l'essentiel du fichier.
+- Sur les cinq gestes gardés, le personnage occupe, dans le canevas de 88 × 88, les colonnes 14 à 78 et les lignes 12 à 74 : il tient dans un cadre de 80 comme de 96.
+- Runa est en cadre 96 (GIF de 768 × 768), choisi le 2026-12-23 après une sonde sur Discord dans les deux cadres : le 96 montre plus de décor autour du personnage. Ses GIF font de 377 à 469 Ko. En cadre 80 (640 × 640), les mêmes scènes faisaient de 271 à 401 Ko.
+- La grille qui défile change chaque image en entier, et pèse l'essentiel du fichier. En cadre 96, `pilote` dépassait 500 000 octets (509 596) quand son balancement changeait à chaque image de sortie. Tenir chaque image du geste deux images de sortie l'a ramené à 424 Ko ; retirer un familier n'aurait pas suffi (501 303).

@@ -107,7 +107,7 @@ x, y = zip(*points)
 print("colonnes", min(x), max(x), "lignes", min(y), max(y))' <personnage>/sources/animations/*/*.png
 ```
 
-Cadre 80 par défaut ; 96 seulement si un geste ne tient pas dans 80, en surveillant le poids (500 000 octets au plus). `sprite = [x, y]` est la place du coin haut gauche du canevas dans le cadre : `x + colonne` et `y + ligne` restent entre 0 et cadre - 1. Runa, sur les gestes gardés : canevas de 88, colonnes 14 à 78, lignes 12 à 74 ; `cadre = 80`, `sprite = [-4, 4]`.
+Le cadre se choisit avec Victor : 80 montre le personnage plus gros, 96 plus de décor autour (Runa est en 96, choisi sur Discord). En 96 le poids monte d'un tiers environ : surveiller la limite de 500 000 octets. `sprite = [x, y]` est la place du coin haut gauche du canevas dans le cadre : `x + colonne` et `y + ligne` restent entre 0 et cadre - 1. Runa, sur les gestes gardés : canevas de 88, colonnes 14 à 78, lignes 12 à 74 ; `cadre = 96`, `sprite = [4, 12]`.
 
 ### 4. Accessoires
 
@@ -124,7 +124,7 @@ L'animation n'en dessine pas. Cartes de pixels `<personnage>/accessoires/<nom>.t
 
 ### 6. Montage
 
-`python3 outils/monter.py <personnage>`, attendu `5 GIF conformes`. Pour essayer un autre cadre sans toucher au dossier : `python3 outils/monter.py <personnage> --cadre 96 --sortie <dossier>`. En 96 (768 × 768), Runa sort en écart (code 1) : `pilote` dépasse 500 000 octets (509 596) ; les quatre autres font de 377 à 469 Ko.
+`python3 outils/monter.py <personnage>`, attendu `5 GIF conformes`. Pour essayer un autre cadre sans toucher au dossier : `python3 outils/monter.py <personnage> --cadre 80 --sortie <dossier>` (la scène est recentrée). Un GIF trop lourd s'allège en tenant chaque image du geste deux images de sortie dans `ordre` : pour Runa en 96, `pilote` est passé ainsi de 509 596 à 423 564 octets.
 
 ### 7. Consignes
 

@@ -44,7 +44,7 @@ python3 -m unittest discover -s tests -t . -v
 
 La première commande refait les cinq GIF dans `runa/`, la seconde lance les tests.
 
-Format d'un GIF : cadre de 80 pixels (GIF de 640 × 640) ou de 96 (768 × 768) ; Runa est en 80 ; 16 images, 8 images par seconde, boucle infinie de 2 s, fond opaque, 64 couleurs au plus, 500 000 octets au plus. À chaque montage, le script vérifie la taille, le nombre d'images, la durée (à 2 centièmes près), la boucle, le nombre de couleurs, le poids et la forme de l'adresse publique, et échoue au moindre écart. Le montage est rejouable : mêmes sources et mêmes réglages, mêmes images.
+Format d'un GIF : cadre de 80 pixels (GIF de 640 × 640) ou de 96 (768 × 768) ; Runa est en 96 ; 16 images, 8 images par seconde, boucle infinie de 2 s, fond opaque, 64 couleurs au plus, 500 000 octets au plus. À chaque montage, le script vérifie la taille, le nombre d'images, la durée (à 2 centièmes près), la boucle, le nombre de couleurs, le poids et la forme de l'adresse publique, et échoue au moindre écart. Le montage est rejouable : mêmes sources et mêmes réglages, mêmes images.
 
 Les trois outils :
 
